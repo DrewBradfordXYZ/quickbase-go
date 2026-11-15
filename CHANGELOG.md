@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `xml.GetDBPage` finds a page by name. A name is now sent as `pagename`; in `pageID`, as before, QuickBase answers "Page not found" (errcode 81) for a page that exists. A value of digits only is still sent as `pageID`.
+
 ## [3.1.0] - 2026-11-13
 
 Write scope, and read-only mode that fails closed.

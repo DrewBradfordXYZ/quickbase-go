@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/DrewBradfordXYZ/quickbase-go/v3/core"
@@ -1575,6 +1576,23 @@ func TestGetDBPage(t *testing.T) {
 
 		if content != "<html><body>Hello World</body></html>" {
 			t.Errorf("unexpected content: %s", content)
+		}
+	})
+
+	t.Run("an ID is sent as pageID, a name as pagename", func(t *testing.T) {
+		for _, tc := range []struct{ in, want string }{
+			{"3", "<pageID>3</pageID>"},
+			{"dashboard.html", "<pagename>dashboard.html</pagename>"},
+			{"3.js", "<pagename>3.js</pagename>"},
+			{"a & b", "<pagename>a &amp; b</pagename>"},
+		} {
+			mock := &mockCaller{realm: "testrealm", response: []byte("x")}
+			if _, err := New(mock).GetDBPage(context.Background(), "bqxyz123", tc.in); err != nil {
+				t.Fatalf("%s: %v", tc.in, err)
+			}
+			if body := string(mock.lastBody); !strings.Contains(body, tc.want) {
+				t.Errorf("%s: body %s, want %s", tc.in, body, tc.want)
+			}
 		}
 	})
 

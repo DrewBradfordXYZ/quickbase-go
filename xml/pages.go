@@ -22,7 +22,14 @@ const (
 // QuickBase allows you to store various types of pages, including user-guide
 // pages, XSL stylesheets, HTML pages, and Exact Forms.
 //
-// The pageIdOrName can be either a numeric page ID or a page name.
+// The pageIdOrName can be either a numeric page ID or a page name. A value
+// of digits only is sent as the page ID; anything else as the page name.
+//
+// QuickBase's reference lists one parameter, pageID ("The ID of the page.
+// You can also use the pagename."). A name sent in pageID is not found
+// (errcode 81, "Page not found"); sent in a pagename parameter, as
+// API_AddReplaceDBPage takes it, the page is returned. Observed against a
+// live realm in November 2026.
 //
 // Example:
 //
@@ -38,6 +45,9 @@ const (
 // See: https://help.quickbase.com/docs/api-getdbpage
 func (c *Client) GetDBPage(ctx context.Context, appId, pageIdOrName string) (string, error) {
 	inner := "<pageID>" + xmlEscape(pageIdOrName) + "</pageID>"
+	if !isPageID(pageIdOrName) {
+		inner = "<pagename>" + xmlEscape(pageIdOrName) + "</pagename>"
+	}
 	body := buildRequest(inner)
 
 	respBody, err := c.caller.DoXML(ctx, appId, "API_GetDBPage", body)
@@ -121,4 +131,17 @@ func (c *Client) AddReplaceDBPage(ctx context.Context, appId, pageName string, p
 	return &AddReplaceDBPageResult{
 		PageID: resp.PageID,
 	}, nil
+}
+
+// isPageID reports whether s is a page ID: digits only.
+func isPageID(s string) bool {
+	if s == "" {
+		return false
+	}
+	for _, r := range s {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
 }
